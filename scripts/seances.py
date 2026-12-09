@@ -47,6 +47,13 @@ DEPLOYE = {
     "jeudi-pont.mp3":      184,
     "jeudi-gainage.mp3":   152,
     "core-circuit.mp3":    525,
+    "physio-tronc.mp3":    856,
+    "physio-tronc-2.mp3":  583,
+    "physio-hanches.mp3":  632,
+    "physio-hanches-2.mp3": 430,
+    "physio-epaules.mp3":  805,
+    "physio-epaules-2.mp3": 549,
+    "physio-ta.mp3":       263,
 }
 
 NUMS = ["Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit",
@@ -824,7 +831,7 @@ def gen_epaules(tours=3):
     deplie = _ph("ep_deplie", "Déplie…", 1.5)
     leve = _ph("ep_leve", "Monte…", 1.5)
     redesc = _ph("ep_redesc", "Redescends…", 1.5)
-    ramene = _ph("ep_ramene", "Ramène.", 1.0)
+    ramene = _ph("ep_ramene", "Ramène.", 1.5)
     rep_int = [tourne_in, deplie, leve, redesc, ramene]
     rep_ext = [tourne_ex, deplie, leve, redesc, ramene]
 
