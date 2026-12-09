@@ -666,6 +666,203 @@ def gen_grip():
     return encoder(brut, os.path.join(OUT, "grip.mp3"))
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  PROGRAMME MÉLANIE GUSTIN (Axo Physio, 7 déc. 2026) — blocs A, B, C, D
+#  Version validée par Nicolas le 8 déc. 2026 (voir le document du
+#  programme dans le projet Vesper Archive). Circuits : 5 s de
+#  transition, pas de repos fixe. 10 s seulement quand l'élastique
+#  change de place (genoux ↔ chevilles).
+#  Dos NEUTRE, légèrement arqué : ne pas reprendre la consigne
+#  « bas du dos collé au sol » de l'ancien circuit gainage.
+#  Chaque bloc existe en 3 tours (semaine normale) et en 2 tours
+#  (affûtage, volume réduit).
+# ══════════════════════════════════════════════════════════════════════
+
+TOURS = {1: "Tour un.", 2: "Tour deux.", 3: "Tour trois. Dernier tour."}
+
+
+def _ph(cle, texte, secs):
+    """Un mot de rythme, tenu à une durée exacte."""
+    return pad(voix(f"mg_v_{cle}", texte, 0.95), secs,
+               os.path.join(TMP, f"mg_ph_{cle}.wav"))
+
+
+def _ann(cle, texte, secs=None):
+    v = voix(f"mg_{cle}", texte, 0.95)
+    if secs is None:
+        return v
+    return pad(v, secs, os.path.join(TMP, f"mg_a_{cle}.wav"))
+
+
+def _tour(t, tours):
+    if tours == 2 and t == 2:
+        return _ann("tour2_der", "Tour deux. Dernier tour.")
+    return _ann(f"tour{t}", TOURS[t])
+
+
+def _trans(secs=5):
+    return [_ann("trans", "Transition."), bip(secs)]
+
+
+# ── Transverse (exercices 2 et 3) — commun aux blocs A et D ───────────
+
+def _ta(complet):
+    """Activation TA 5 × 10 s, puis levée de jambe 5 par jambe × 10 s."""
+    p = []
+    if complet:
+        p.append(_ann("ta_long", "Activation du transverse. Sur le dos, genoux pliés, "
+                      "dos neutre. Expire, puis rentre le bas du ventre, de plus en "
+                      "plus fort jusqu'à la fin. Cinq fois dix secondes."))
+    else:
+        p.append(_ann("ta_court", "Activation du transverse. Cinq fois dix secondes."))
+    rentre = _ph("rentre", "Rentre…", 2.0)
+    relache = _ph("relache", "Relâche.", 3.0)
+    for _ in range(5):
+        p += [rentre, bip(10), relache]
+    p += _trans()
+    if complet:
+        p.append(_ann("lev_long", "Levée de jambe. Jambes allongées, plancher pelvien "
+                      "et transverse engagés. Lève une jambe tendue, à trente degrés, "
+                      "l'autre reste au sol. Dos et bassin immobiles. Dix secondes par "
+                      "levée, en alternant."))
+    else:
+        p.append(_ann("lev_court", "Levée de jambe, en alternant. Dix secondes."))
+    droite = _ph("lev_d", "Jambe droite.", 2.0)
+    gauche = _ph("lev_g", "Jambe gauche.", 2.0)
+    desc = _ph("lev_desc", "Redescends.", 3.0)
+    for _ in range(5):
+        p += [droite, bip(10), desc, gauche, bip(10), desc]
+    return p
+
+
+def gen_tronc(tours=3):
+    """Bloc A — planche, activation TA, levée de jambe."""
+    planche_l = _ann("pl_long", "Planche, sur les mains. Menton rentré, pieds ensemble, "
+                     "corps en ligne droite, sans arquer le dos. Vingt secondes.")
+    planche_c = _ann("pl_court", "Planche. Vingt secondes.")
+    parts = [_ann(f"a_intro{tours}", f"Circuit tronc. {'Trois' if tours == 3 else 'Deux'} tours. "
+                  "Planche, activation du transverse, levée de jambe. "
+                  "Cinq secondes de transition.")]
+    for t in range(1, tours + 1):
+        parts.append(_tour(t, tours))
+        parts += [planche_l if t == 1 else planche_c, bip(20)] + _trans()
+        parts += _ta(complet=(t == 1))
+        if t < tours:
+            parts += _trans()
+    parts.append(_ann("a_fin", "Circuit tronc terminé."))
+    brut = cat(parts, os.path.join(TMP, f"tronc-{tours}.wav"))
+    return encoder(brut, os.path.join(OUT, f"physio-tronc{'' if tours == 3 else '-2'}.mp3"))
+
+
+def gen_rappel_ta():
+    """Bloc D — un tour de transverse, sans planche."""
+    parts = [_ann("d_intro", "Rappel du transverse. Un tour.")]
+    parts += _ta(complet=True)
+    parts.append(_ann("d_fin", "Rappel terminé."))
+    brut = cat(parts, os.path.join(TMP, "rappel-ta.wav"))
+    return encoder(brut, os.path.join(OUT, "physio-ta.mp3"))
+
+
+# ── Bloc B — hanches (exercices 4, 5, 6) ──────────────────────────────
+
+def gen_hanches(tours=3):
+    ouvre = _ph("ouvre", "Ouvre…", 1.5)
+    ferme = _ph("ferme", "Ferme…", 1.5)
+    pas = {i: _ph(f"pas{i}", NUMS[i - 1] + ".", 2.0) for i in range(1, 11)}
+    monte = _ph("p_monte", "Monte…", 1.5)
+    p_ouv = _ph("p_ouvre", "Ouvre.", 1.0)
+    p_fer = _ph("p_ferme", "Ferme.", 1.0)
+    p_desc = _ph("p_desc", "Descends…", 1.5)
+
+    def tour(t):
+        p = [_tour(t, tours)]
+        if t == 1:
+            p.append(_ann("pl_lat_long", "Planche latérale modifiée. Élastique au-dessus "
+                          "des genoux. Appui sur le coude et les genoux, bassin soulevé "
+                          "toute la série. Ouvre le genou du dessus sans bouger les "
+                          "hanches. Côté gauche, dix répétitions."))
+        else:
+            p.append(_ann("pl_lat_g", "Planche latérale, côté gauche. Dix."))
+        p += [ouvre, ferme] * 10 + _trans()
+        p.append(_ann("pl_lat_d", "Côté droit. Dix."))
+        p += [ouvre, ferme] * 10
+        p += [_ann("el_chev", "Élastique aux chevilles."), bip(10)]
+        if t == 1:
+            p.append(_ann("pas_long", "Pas latéraux. Position de squat, élastique tendu, "
+                          "genoux poussés vers l'extérieur. Dix pas vers la droite."))
+        else:
+            p.append(_ann("pas_d", "Pas latéraux. Dix vers la droite."))
+        p += [pas[i] for i in range(1, 11)]
+        p.append(_ann("pas_g", "Dix vers la gauche."))
+        p += [pas[i] for i in range(1, 11)]
+        p += [_ann("el_gen", "Élastique au-dessus des genoux."), bip(10)]
+        if t == 1:
+            p.append(_ann("pont_long", "Pont avec ouverture. Sur le dos, genoux pliés. "
+                          "Monte les hanches sans arquer le bas du dos, ouvre les genoux "
+                          "en haut, puis redescends. Dix répétitions."))
+        else:
+            p.append(_ann("pont_c", "Pont avec ouverture. Dix."))
+        p += [monte, p_ouv, p_fer, p_desc] * 10
+        return p
+
+    parts = [_ann(f"b_intro{tours}", f"Circuit hanches. {'Trois' if tours == 3 else 'Deux'} tours. "
+                  "Planche latérale, pas latéraux, pont avec ouverture.")]
+    for t in range(1, tours + 1):
+        parts += tour(t)
+        if t < tours:
+            parts += _trans()
+    parts.append(_ann("b_fin", "Circuit hanches terminé."))
+    brut = cat(parts, os.path.join(TMP, f"hanches-{tours}.wav"))
+    return encoder(brut, os.path.join(OUT, f"physio-hanches{'' if tours == 3 else '-2'}.mp3"))
+
+
+# ── Bloc C — épaules (exercices 7 et 8) ───────────────────────────────
+
+def gen_epaules(tours=3):
+    tourne_in = _ph("ep_in", "Rotation…", 1.5)
+    tourne_ex = _ph("ep_ex", "Ouvre…", 1.5)
+    deplie = _ph("ep_deplie", "Déplie…", 1.5)
+    leve = _ph("ep_leve", "Monte…", 1.5)
+    redesc = _ph("ep_redesc", "Redescends…", 1.5)
+    ramene = _ph("ep_ramene", "Ramène.", 1.0)
+    rep_int = [tourne_in, deplie, leve, redesc, ramene]
+    rep_ext = [tourne_ex, deplie, leve, redesc, ramene]
+
+    def tour(t):
+        p = [_tour(t, tours)]
+        if t == 1:
+            p.append(_ann("ri_long", "Rotation interne. Élastique au point fixe, à la "
+                          "hauteur du coude. Bras collé au corps, avant-bras ouvert. "
+                          "Tourne vers l'intérieur jusqu'à ce que la main arrive devant, "
+                          "déplie le bras vers l'avant, monte, redescends bras tendu, "
+                          "ramène le coude. Bras gauche, dix répétitions."))
+        else:
+            p.append(_ann("ri_g", "Rotation interne, bras gauche. Dix."))
+        p += rep_int * 10 + _trans()
+        p.append(_ann("ri_d", "Bras droit. Dix."))
+        p += rep_int * 10 + _trans()
+        if t == 1:
+            p.append(_ann("re_long", "Rotation externe. Élastique fermé aux poignets, "
+                          "bras collés au corps, avant-bras vers l'avant, paumes face à "
+                          "face. Ouvre vers l'extérieur, garde la tension, déplie vers "
+                          "l'avant, monte les bras parallèles, redescends, ramène les "
+                          "coudes. Dix répétitions."))
+        else:
+            p.append(_ann("re_c", "Rotation externe, deux bras. Dix."))
+        p += rep_ext * 10
+        return p
+
+    parts = [_ann(f"c_intro{tours}", f"Circuit épaules, à l'élastique. "
+                  f"{'Trois' if tours == 3 else 'Deux'} tours. Suis la voix pour le rythme.")]
+    for t in range(1, tours + 1):
+        parts += tour(t)
+        if t < tours:
+            parts += _trans()
+    parts.append(_ann("c_fin", "Circuit épaules terminé."))
+    brut = cat(parts, os.path.join(TMP, f"epaules-{tours}.wav"))
+    return encoder(brut, os.path.join(OUT, f"physio-epaules{'' if tours == 3 else '-2'}.mp3"))
+
+
 # ── pilote ──────────────────────────────────────────────────────────────
 
 SEANCES = {
@@ -680,6 +877,13 @@ SEANCES = {
     "portage":   gen_portage,
     "rdl":       gen_rdl,
     "grip":      gen_grip,
+    "tronc":     gen_tronc,
+    "tronc-2":   lambda: gen_tronc(2),
+    "hanches":   gen_hanches,
+    "hanches-2": lambda: gen_hanches(2),
+    "epaules":   gen_epaules,
+    "epaules-2": lambda: gen_epaules(2),
+    "ta":        gen_rappel_ta,
 }
 
 FICHIERS = {
@@ -694,6 +898,13 @@ FICHIERS = {
     "portage":   "portage.mp3",
     "rdl":       "rdl.mp3",
     "grip":      "grip.mp3",
+    "tronc":     "physio-tronc.mp3",
+    "tronc-2":   "physio-tronc-2.mp3",
+    "hanches":   "physio-hanches.mp3",
+    "hanches-2": "physio-hanches-2.mp3",
+    "epaules":   "physio-epaules.mp3",
+    "epaules-2": "physio-epaules-2.mp3",
+    "ta":        "physio-ta.mp3",
 }
 
 
