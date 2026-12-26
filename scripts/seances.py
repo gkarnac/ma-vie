@@ -825,35 +825,48 @@ def gen_hanches(tours=3):
 
 # ── Bloc C — épaules (exercices 7 et 8) ───────────────────────────────
 
+def _ph_sil(cle, texte, sil=2.5):
+    """Un mot de rythme suivi d'un silence fixe (le temps de faire le mouvement)."""
+    v = voix(f"mg_v_{cle}", texte, 0.95)
+    return pad(v, round(duree(v) + sil, 2), os.path.join(TMP, f"mg_ps_{cle}.wav"))
+
+
 def gen_epaules(tours=3):
-    tourne_in = _ph("ep_in", "Rotation…", 1.5)
-    tourne_ex = _ph("ep_ex", "Ouvre…", 1.5)
-    deplie = _ph("ep_deplie", "Déplie…", 1.5)
-    leve = _ph("ep_leve", "Monte…", 1.5)
-    redesc = _ph("ep_redesc", "Redescends…", 1.5)
-    ramene = _ph("ep_ramene", "Ramène.", 1.5)
-    rep_int = [tourne_in, deplie, leve, redesc, ramene]
-    rep_ext = [tourne_ex, deplie, leve, redesc, ramene]
+    # 26 déc. 2026 : 2,5 s de silence après chaque mot, et le retour en deux temps
+    # (ramène le coude, puis revient à la position de départ).
+    tourne_in = _ph_sil("ep_in", "Rotation…")
+    tourne_ex = _ph_sil("ep_ecarte", "Écarte les mains…")
+    deplie = _ph_sil("ep_deplie", "Déplie…")
+    leve = _ph_sil("ep_leve", "Monte…")
+    redesc = _ph_sil("ep_redesc", "Redescends…")
+    ramene_in = _ph_sil("ep_ramene_coude", "Ramène le coude…")
+    ramene_ex = _ph_sil("ep_ramene_coudes", "Ramène les coudes…")
+    rouvre = _ph_sil("ep_rouvre", "Rouvre…")
+    relache = _ph_sil("ep_relache", "Relâche…")
+    rep_int = [tourne_in, deplie, leve, redesc, ramene_in, rouvre]
+    rep_ext = [tourne_ex, deplie, leve, redesc, ramene_ex, relache]
 
     def tour(t):
         p = [_tour(t, tours)]
         if t == 1:
-            p.append(_ann("ri_long", "Rotation interne. Élastique au point fixe, à la "
-                          "hauteur du coude. Bras collé au corps, avant-bras ouvert. "
-                          "Tourne vers l'intérieur jusqu'à ce que la main arrive devant, "
-                          "déplie le bras vers l'avant, monte, redescends bras tendu, "
-                          "ramène le coude. Bras gauche, dix répétitions."))
+            p.append(_ann("ri_long2", "Rotation interne. Élastique au point fixe, à la "
+                          "hauteur du coude. Bras collé au corps, avant-bras ouvert sur "
+                          "le côté. Tourne vers l'intérieur jusqu'à ce que la main arrive "
+                          "devant, déplie le bras vers l'avant, monte. Au retour : "
+                          "redescends bras tendu, ramène le coude au corps, puis rouvre "
+                          "l'avant-bras sur le côté. Bras gauche, dix répétitions."))
         else:
             p.append(_ann("ri_g", "Rotation interne, bras gauche. Dix."))
         p += rep_int * 10 + _trans()
         p.append(_ann("ri_d", "Bras droit. Dix."))
         p += rep_int * 10 + _trans()
         if t == 1:
-            p.append(_ann("re_long", "Rotation externe. Élastique fermé aux poignets, "
+            p.append(_ann("re_long2", "Rotation externe. Élastique fermé aux poignets, "
                           "bras collés au corps, avant-bras vers l'avant, paumes face à "
-                          "face. Ouvre vers l'extérieur, garde la tension, déplie vers "
-                          "l'avant, monte les bras parallèles, redescends, ramène les "
-                          "coudes. Dix répétitions."))
+                          "face. Écarte les mains de quelques pouces, coudes fixes, pour "
+                          "mettre la tension. Déplie vers l'avant, monte les bras "
+                          "parallèles. Au retour : redescends, ramène les coudes au "
+                          "corps, puis relâche, avant-bras vers l'avant. Dix répétitions."))
         else:
             p.append(_ann("re_c", "Rotation externe, deux bras. Dix."))
         p += rep_ext * 10
