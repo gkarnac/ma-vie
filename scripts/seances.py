@@ -885,6 +885,44 @@ def gen_epaules(tours=3, essai=False):
     return encoder(brut, os.path.join(OUT, f"physio-epaules{'' if tours == 3 else '-2'}.mp3"))
 
 
+# ── Plan B maison (mauvais temps) : remplace la rando, 31 déc. 2026 ─────────
+
+def gen_planb():
+    """4 blocs de 8 min de montées sur boîte avec le sac, 2 min de récupération,
+    puis mollets sur la pointe des pieds 2 × 15. Échauffement et Luk Dim Boon Kwan
+    restent dans Vesper (minuteries)."""
+    NOMS = ["un", "deux", "trois", "quatre"]
+    p = [_ann("pb_intro", "Plan B, à la maison. Quatre blocs de huit minutes de montées "
+              "sur boîte, avec ton sac. Alterne les jambes à ton rythme, pose tout le "
+              "pied sur la boîte, redescends en contrôle."), bip(5)]
+    for k in range(4):
+        go = _ann(f"pb_bloc{k + 1}", f"Bloc {NOMS[k]} sur quatre. Huit minutes. Go.")
+        p.append(pad(go, 240, os.path.join(TMP, f"pb_a{k}.wav")))
+        p.append(pad(_ann("pb_mi", "Quatre minutes. Mi-temps."), 210, os.path.join(TMP, "pb_mi_p.wav")))
+        p.append(pad(_ann("pb_30", "Trente secondes."), 30, os.path.join(TMP, "pb_30_p.wav")))
+        if k < 3:
+            p.append(pad(_ann("pb_recup", "Stop. Récupère, deux minutes. Marche, bois un peu."),
+                         90, os.path.join(TMP, "pb_recup_p.wav")))
+            p.append(pad(_ann("pb_prep", "Trente secondes. Prépare-toi."), 25, os.path.join(TMP, "pb_prep_p.wav")))
+            p.append(bip(5))
+        else:
+            p.append(pad(_ann("pb_fin_blocs", "Stop. C'est fait pour la boîte. Une minute, "
+                              "enlève le sac."), 55, os.path.join(TMP, "pb_finb_p.wav")))
+            p.append(bip(5))
+    monte = _ph("pb_m", "Monte…", 2.0)
+    desc = _ph("pb_d", "Descends…", 2.0)
+    p.append(_ann("pb_mollets", "Mollets, sur la pointe des pieds. Deux séries de quinze, "
+                  "lent et contrôlé. Série un."))
+    p += [monte, desc] * 15
+    p.append(pad(_ann("pb_repos", "Repos. Trente secondes."), 25, os.path.join(TMP, "pb_repos_p.wav")))
+    p.append(bip(5))
+    p.append(_ann("pb_s2", "Série deux."))
+    p += [monte, desc] * 15
+    p.append(_ann("pb_fin", "Plan B terminé. Termine avec le Luk Dim Boon Kwan, léger."))
+    brut = cat(p, os.path.join(TMP, "planb.wav"))
+    return encoder(brut, os.path.join(OUT, "planb-maison.mp3"))
+
+
 # ── pilote ──────────────────────────────────────────────────────────────
 
 SEANCES = {
@@ -906,6 +944,7 @@ SEANCES = {
     "epaules":   gen_epaules,
     "epaules-2": lambda: gen_epaules(2),
     "ta":        gen_rappel_ta,
+    "planb":     gen_planb,
 }
 
 FICHIERS = {
@@ -927,6 +966,7 @@ FICHIERS = {
     "epaules":   "physio-epaules.mp3",
     "epaules-2": "physio-epaules-2.mp3",
     "ta":        "physio-ta.mp3",
+    "planb":     "planb-maison.mp3",
 }
 
 
