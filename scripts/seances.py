@@ -859,24 +859,26 @@ def gen_epaules(tours=3):
     def tour(t):
         p = [_tour(t, tours)]
         if t == 1:
-            p.append(_ann("ri_long2", "Rotation interne. Élastique au point fixe, à la "
+            p.append(_ann("ri_long3", "Rotation interne. Élastique au point fixe, à la "
                           "hauteur du coude. Bras collé au corps, avant-bras ouvert sur "
                           "le côté. Tourne vers l'intérieur jusqu'à ce que la main arrive "
                           "devant, déplie le bras vers l'avant, monte. Au retour : "
                           "redescends bras tendu, ramène le coude au corps, puis rouvre "
-                          "l'avant-bras sur le côté. Bras gauche, dix répétitions."))
+                          "l'avant-bras sur le côté. Les deux premières répétitions sont guidées, "
+                          "ensuite je compte seulement. Bras gauche, dix répétitions."))
         else:
             p.append(_ann("ri_g", "Rotation interne, bras gauche. Dix."))
         p += serie(rep_int, "in") + _trans()
         p.append(_ann("ri_d", "Bras droit. Dix."))
         p += serie(rep_int, "in") + _trans()
         if t == 1:
-            p.append(_ann("re_long2", "Rotation externe. Élastique fermé aux poignets, "
+            p.append(_ann("re_long3", "Rotation externe. Élastique fermé aux poignets, "
                           "bras collés au corps, avant-bras vers l'avant, paumes face à "
                           "face. Écarte les mains de quelques pouces, coudes fixes, pour "
                           "mettre la tension. Déplie vers l'avant, monte les bras "
                           "parallèles. Au retour : redescends, ramène les coudes au "
-                          "corps, puis relâche, avant-bras vers l'avant. Dix répétitions."))
+                          "corps, puis relâche, avant-bras vers l'avant. Deux répétitions guidées, "
+                          "ensuite je compte. Dix répétitions."))
         else:
             p.append(_ann("re_c", "Rotation externe, deux bras. Dix."))
         p += serie(rep_ext, "ex")
