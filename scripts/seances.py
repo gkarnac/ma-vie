@@ -828,57 +828,43 @@ def gen_hanches(tours=3):
 def _ph_sil(cle, texte, sil=1.5):
     """Un mot de rythme suivi d'un silence fixe (le temps de faire le mouvement)."""
     v = voix(f"mg_v_{cle}", texte, 0.95)
-    return pad(v, round(duree(v) + sil, 2), os.path.join(TMP, f"mg_ps_{cle}.wav"))
+    return pad(v, round(duree(v) + sil, 2), os.path.join(TMP, f"mg_ps_{cle}_{sil}.wav"))
 
 
-def gen_epaules(tours=3):
-    # 31 déc. 2026 : 1,5 s de silence (2,5 s au 26 déc., trop long) après chaque mot, et le retour en deux temps
-    # (ramène le coude, puis revient à la position de départ).
-    tourne_in = _ph_sil("ep_in", "Rotation…")
-    tourne_ex = _ph_sil("ep_ecarte", "Écarte les mains…")
-    deplie = _ph_sil("ep_deplie", "Déplie…")
-    leve = _ph_sil("ep_leve", "Monte…")
-    redesc = _ph_sil("ep_redesc", "Redescends…")
-    ramene_in = _ph_sil("ep_ramene_coude", "Ramène le coude…")
-    ramene_ex = _ph_sil("ep_ramene_coudes", "Ramène les coudes…")
-    rouvre = _ph_sil("ep_rouvre", "Rouvre…")
-    relache = _ph_sil("ep_relache", "Relâche…")
-    rep_int = [tourne_in, deplie, leve, redesc, ramene_in, rouvre]
-    rep_ext = [tourne_ex, deplie, leve, redesc, ramene_ex, relache]
+def gen_epaules(tours=3, essai=False):
+    # 31 déc. 2026 : 4 commandes par répétition, narration complète à chaque
+    # répétition; 0,5 s de silence après Rotation/Écarte et Rouvre/Relâche, 1 s après
+    # l'élévation et la descente (≈ 9½ s par répétition).
+    S = 0.5
+    tourne_in = _ph_sil("ep_in", "Rotation…", S)
+    tourne_ex = _ph_sil("ep_ecarte", "Écarte les mains…", S)
+    L = 1.0   # élévation et descente : 1 s (demande du 31 déc.)
+    eleve_in = _ph_sil("ep_eleve_bras", "Allonge et élève le bras…", L)
+    eleve_ex = _ph_sil("ep_eleve_bras2", "Allonge et élève les bras…", L)
+    retour_in = _ph_sil("ep_retour_coude", "Redescends et ramène le coude…", L)
+    retour_ex = _ph_sil("ep_retour_coudes", "Redescends et ramène les coudes…", L)
+    rouvre = _ph_sil("ep_rouvre", "Rouvre…", S)
+    relache = _ph_sil("ep_relache", "Relâche…", S)
+    rep_int = [tourne_in, eleve_in, retour_in, rouvre]
+    rep_ext = [tourne_ex, eleve_ex, retour_ex, relache]
 
-    # 31 déc. 2026 : mode comptage. Les 2 premières répétitions sont guidées
-    # mouvement par mouvement; ensuite, un seul chiffre par répétition, et la
-    # répétition dure 1 s de moins par mouvement (6 s de moins) que la guidée.
     def serie(rep, cle):
-        guidee = sum(duree(f) for f in rep)
-        tempo = round(guidee - 6, 2)
-        compte = [pad(voix(f"mg_v_pas{i}", NUMS[i - 1] + ".", 0.95), tempo,
-                      os.path.join(TMP, f"mg_cpt_{cle}_{i}.wav")) for i in range(3, 11)]
-        return rep * 2 + compte
+        return rep * 10
 
     def tour(t):
         p = [_tour(t, tours)]
         if t == 1:
-            p.append(_ann("ri_long3", "Rotation interne. Élastique au point fixe, à la "
-                          "hauteur du coude. Bras collé au corps, avant-bras ouvert sur "
-                          "le côté. Tourne vers l'intérieur jusqu'à ce que la main arrive "
-                          "devant, déplie le bras vers l'avant, monte. Au retour : "
-                          "redescends bras tendu, ramène le coude au corps, puis rouvre "
-                          "l'avant-bras sur le côté. Les deux premières répétitions sont guidées, "
-                          "ensuite je compte seulement. Bras gauche, dix répétitions."))
+            p.append(_ann("ri_long5", "Rotation interne. Élastique au point fixe, à la hauteur "
+                          "du coude, bras collé au corps, avant-bras ouvert sur le côté. "
+                          "Bras gauche, dix."))
         else:
             p.append(_ann("ri_g", "Rotation interne, bras gauche. Dix."))
         p += serie(rep_int, "in") + _trans()
         p.append(_ann("ri_d", "Bras droit. Dix."))
         p += serie(rep_int, "in") + _trans()
         if t == 1:
-            p.append(_ann("re_long3", "Rotation externe. Élastique fermé aux poignets, "
-                          "bras collés au corps, avant-bras vers l'avant, paumes face à "
-                          "face. Écarte les mains de quelques pouces, coudes fixes, pour "
-                          "mettre la tension. Déplie vers l'avant, monte les bras "
-                          "parallèles. Au retour : redescends, ramène les coudes au "
-                          "corps, puis relâche, avant-bras vers l'avant. Deux répétitions guidées, "
-                          "ensuite je compte. Dix répétitions."))
+            p.append(_ann("re_long5", "Rotation externe. Élastique fermé aux poignets, bras "
+                          "collés au corps, avant-bras vers l'avant. Dix."))
         else:
             p.append(_ann("re_c", "Rotation externe, deux bras. Dix."))
         p += serie(rep_ext, "ex")
@@ -886,6 +872,10 @@ def gen_epaules(tours=3):
 
     parts = [_ann(f"c_intro{tours}", f"Circuit épaules, à l'élastique. "
                   f"{'Trois' if tours == 3 else 'Deux'} tours. Suis la voix pour le rythme.")]
+    if essai:
+        parts += tour(1)[:2 + 40]
+        brut = cat(parts, os.path.join(TMP, "epaules-essai.wav"))
+        return encoder(brut, os.path.join(OUT, "epaules-essai.mp3"))
     for t in range(1, tours + 1):
         parts += tour(t)
         if t < tours:
