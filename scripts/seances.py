@@ -825,14 +825,14 @@ def gen_hanches(tours=3):
 
 # ── Bloc C — épaules (exercices 7 et 8) ───────────────────────────────
 
-def _ph_sil(cle, texte, sil=2.5):
+def _ph_sil(cle, texte, sil=1.5):
     """Un mot de rythme suivi d'un silence fixe (le temps de faire le mouvement)."""
     v = voix(f"mg_v_{cle}", texte, 0.95)
     return pad(v, round(duree(v) + sil, 2), os.path.join(TMP, f"mg_ps_{cle}.wav"))
 
 
 def gen_epaules(tours=3):
-    # 26 déc. 2026 : 2,5 s de silence après chaque mot, et le retour en deux temps
+    # 31 déc. 2026 : 1,5 s de silence (2,5 s au 26 déc., trop long) après chaque mot, et le retour en deux temps
     # (ramène le coude, puis revient à la position de départ).
     tourne_in = _ph_sil("ep_in", "Rotation…")
     tourne_ex = _ph_sil("ep_ecarte", "Écarte les mains…")
